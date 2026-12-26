@@ -1,55 +1,114 @@
-// Generating permutations, combinations and subsets
-#include <bits/stdc++.h>
+#include <iostream>
 using namespace std;
-bool show=true; long long cnt=0;
 
-// Print one object (or only count it while benchmarking)
-void out(const vector<int>&v){
-    cnt++;
-    if(!show) return;
-    cout<<"{";
-    for(size_t i=0;i<v.size();i++) cout<<(i?" ":"")<<v[i];
-    cout<<"} ";
-}
-// Permutations by swapping (backtracking)
-void perm(vector<int>&a,int k){
-    if(k==(int)a.size()){ out(a); return; }
-    for(int i=k;i<(int)a.size();i++){
-        swap(a[k],a[i]); perm(a,k+1); swap(a[k],a[i]);
+const int MAX_N = 20;
+
+class Combinatorics {
+private:
+    int n, r;
+    int data[MAX_N];
+    int chosen[MAX_N];
+    long long count;
+
+    void printChosen(int length) {
+        cout << "{ ";
+        for (int i = 0; i < length; i++) cout << chosen[i] << " ";
+        cout << "} ";
+        count++;
     }
-}
-// Combinations of r numbers chosen from 1..n
-void comb(int start,int n,int r,vector<int>&c){
-    if((int)c.size()==r){ out(c); return; }
-    for(int i=start;i<=n;i++){ c.push_back(i); comb(i+1,n,r,c); c.pop_back(); }
-}
-// Subsets using bit masks 0 .. 2^n - 1
-void subsets(int n){
-    for(long long mask=0;mask<(1LL<<n);mask++){
-        vector<int>s;
-        for(int i=0;i<n;i++) if(mask>>i&1) s.push_back(i+1);
-        out(s);
+
+    void printPermutation() {
+        cout << "{ ";
+        for (int i = 0; i < n; i++) cout << data[i] << " ";
+        cout << "} ";
+        count++;
     }
-}
-double ms(function<void()> f){
-    auto s=chrono::steady_clock::now(); f();
-    return chrono::duration<double,milli>(chrono::steady_clock::now()-s).count();
-}
-int main(int argc,char**argv){
-    if(argc>1){ // benchmark: own backtracking vs STL next_permutation
-        show=false;
-        for(int n=6;n<=11;n++){
-            vector<int>a(n); iota(a.begin(),a.end(),1);
-            double t1=ms([&]{perm(a,0);});
-            double t2=ms([&]{ do{ out(a); }while(next_permutation(a.begin(),a.end())); });
-            printf("%d %.3f %.3f\n",n,t1,t2);
+
+    void generatePermutations(int position) {
+        if (position == n) {
+            printPermutation();
+            return;
         }
+        for (int i = position; i < n; i++) {
+            int temp = data[position];
+            data[position] = data[i];
+            data[i] = temp;
+
+            generatePermutations(position + 1);
+
+            temp = data[position];
+            data[position] = data[i];
+            data[i] = temp;
+        }
+    }
+
+    void generateCombinations(int start, int depth) {
+        if (depth == r) {
+            printChosen(depth);
+            return;
+        }
+        for (int value = start; value <= n - (r - depth) + 1; value++) {
+            chosen[depth] = value;
+            generateCombinations(value + 1, depth + 1);
+        }
+    }
+
+    void generateSubsets(int position, int depth) {
+        if (position == n) {
+            printChosen(depth);
+            return;
+        }
+        generateSubsets(position + 1, depth);
+        chosen[depth] = data[position];
+        generateSubsets(position + 1, depth + 1);
+    }
+
+public:
+    Combinatorics(int total, int selection) {
+        n = total;
+        r = selection;
+        count = 0;
+        for (int i = 0; i < MAX_N; i++) {
+            data[i] = i + 1;
+            chosen[i] = 0;
+        }
+    }
+
+    void showPermutations() {
+        count = 0;
+        cout << "\nPermutations:\n";
+        generatePermutations(0);
+        cout << "\nTotal permutations = " << count << "\n";
+    }
+
+    void showCombinations() {
+        count = 0;
+        cout << "\nCombinations:\n";
+        generateCombinations(1, 0);
+        cout << "\nTotal combinations = " << count << "\n";
+    }
+
+    void showSubsets() {
+        count = 0;
+        cout << "\nSubsets:\n";
+        generateSubsets(0, 0);
+        cout << "\nTotal subsets = " << count << "\n";
+    }
+};
+
+int main() {
+    int n, r;
+    cout << "Enter n and r: ";
+    cin >> n >> r;
+
+    if (n < 0 || n > MAX_N || r < 0 || r > n) {
+        cout << "Invalid input. Use 0 <= r <= n and n <= " << MAX_N << ".\n";
         return 0;
     }
-    int n,r; cout<<"Enter n and r: "<<flush; cin>>n>>r;
-    if(n<0||r<0||r>n){ cout<<"Invalid input: need 0 <= r <= n\n"; return 0; }
-    vector<int>a(n),c; iota(a.begin(),a.end(),1);
-    cout<<"Permutations: "; cnt=0; perm(a,0); cout<<"\nTotal = "<<cnt<<"\n";
-    cout<<"Combinations: "; cnt=0; comb(1,n,r,c); cout<<"\nTotal = "<<cnt<<"\n";
-    cout<<"Subsets: "; cnt=0; subsets(n); cout<<"\nTotal = "<<cnt<<"\n";
+
+    Combinatorics object(n, r);
+    object.showPermutations();
+    object.showCombinations();
+    object.showSubsets();
+    return 0;
 }
